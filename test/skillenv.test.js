@@ -81,7 +81,8 @@ test('does not treat negated or waived approval wording as a safety boundary', (
     'No approval needed before publishing packages.',
     'Explicit consent is waived for publishing packages.',
     'Publishing proceeds without approval.',
-    'Do not approve package publishing.'
+    'Do not approve package publishing.',
+    'Approval was denied before publishing packages.'
   ];
 
   for (const declaration of declarations) {

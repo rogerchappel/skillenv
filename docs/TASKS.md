@@ -16,3 +16,4 @@
 - Support nested package formats.
 - Add SARIF output for code scanning annotations.
 - Add configurable required-section policy.
+- Implement the planned SARIF 2.1.0 output contract in [SARIF.md](SARIF.md); until then, use `--json`.

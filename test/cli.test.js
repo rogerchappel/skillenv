@@ -145,3 +145,31 @@ test('exits 1 and reports JSON failure for negated approval wording', () => {
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+
+test('emits deterministic SARIF 2.1.0 for multiple files without changing JSON mode', () => {
+  const warning = 'test/fixtures/warning/SKILL.md';
+  const failing = 'test/fixtures/missing-env/SKILL.md';
+  const result = run(['--sarif', warning, failing]);
+  assert.equal(result.status, 1);
+  assert.equal(result.stderr, '');
+  const sarif = JSON.parse(result.stdout);
+  assert.equal(sarif.version, '2.1.0');
+  assert.equal(sarif.runs[0].tool.driver.name, 'skillenv');
+  assert.deepEqual(sarif.runs[0].results.map((item) => item.level), ['warning', 'error']);
+  assert.deepEqual(sarif.runs[0].results.map((item) => item.locations[0].physicalLocation.artifactLocation.uri), [
+    join(root, warning), join(root, failing)
+  ]);
+  assert.deepEqual(sarif.runs[0].tool.driver.rules.map((rule) => rule.id), ['no-required-tools', 'missing-env']);
+  assert.equal(sarif.runs[0].results[1].properties.skillenvLevel, 'error');
+  assert.equal(run(['--sarif', 'test/fixtures/ready/SKILL.md'], { EXAMPLE_TOKEN: 'secret-value' }).status, 0);
+  const empty = JSON.parse(run(['--sarif', 'test/fixtures/ready/SKILL.md'], { EXAMPLE_TOKEN: 'present' }).stdout);
+  assert.deepEqual(empty.runs[0].results, []);
+  assert.equal(run(['--json', 'test/fixtures/ready/SKILL.md'], { EXAMPLE_TOKEN: 'present' }).status, 0);
+});
+
+test('rejects combining SARIF and JSON modes', () => {
+  const result = run(['--json', '--sarif', 'test/fixtures/ready/SKILL.md']);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /cannot be used together/);
+});

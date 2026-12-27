@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { auditSkill, formatTextReport } from '../src/index.js';
+import { auditSkill, formatSarifReport, formatTextReport } from '../src/index.js';
 
 function usage() {
-  return `Usage: skillenv [--json] [--strict] <SKILL.md...>
+  return `Usage: skillenv [--json|--sarif] [--strict] <SKILL.md...>
 
 Options:
   --json     Emit JSON instead of text
+  --sarif    Emit SARIF 2.1.0 for code scanning
   --strict   Treat warnings as failures
   --help     Show this help`;
 }
 
 const args = process.argv.slice(2);
-const knownOptions = new Set(['--json', '--strict', '--help', '-h']);
+const knownOptions = new Set(['--json', '--sarif', '--strict', '--help', '-h']);
 const unknownOption = args.find((arg) => arg.startsWith('-') && !knownOptions.has(arg));
 
 if (unknownOption) {
@@ -22,6 +23,7 @@ if (unknownOption) {
 }
 
 const json = args.includes('--json');
+const sarif = args.includes('--sarif');
 const strict = args.includes('--strict');
 const help = args.includes('--help') || args.includes('-h');
 const paths = args.filter((arg) => !knownOptions.has(arg));
@@ -33,6 +35,11 @@ if (help) {
 
 if (paths.length === 0) {
   console.error(usage());
+  process.exit(2);
+}
+
+if (json && sarif) {
+  console.error('Error: --json and --sarif cannot be used together');
   process.exit(2);
 }
 
@@ -50,7 +57,9 @@ try {
   process.exit(2);
 }
 
-if (json) {
+if (sarif) {
+  console.log(JSON.stringify(formatSarifReport(reports), null, 2));
+} else if (json) {
   console.log(JSON.stringify({ reports }, null, 2));
 } else {
   console.log(reports.map(formatTextReport).join('\n\n'));

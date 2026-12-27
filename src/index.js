@@ -220,6 +220,19 @@ export function formatTextReport(report) {
   return lines.join('\n');
 }
 
+export function formatSarifReport(reports) {
+  const rules = new Map();
+  const results = [];
+  for (const report of reports) for (const finding of report.findings) {
+    if (!rules.has(finding.code)) rules.set(finding.code, { id: finding.code, shortDescription: { text: finding.code } });
+    results.push({ ruleId: finding.code, level: finding.level === 'error' ? 'error' : 'warning',
+      message: { text: finding.message }, locations: [{ physicalLocation: { artifactLocation: { uri: report.filePath } } }],
+      properties: { skillenvLevel: finding.level } });
+  }
+  return { $schema: 'https://json.schemastore.org/sarif-2.1.0.json', version: '2.1.0',
+    runs: [{ tool: { driver: { name: 'skillenv', rules: [...rules.values()] } }, results }] };
+}
+
 function normalizeHeading(value) {
   return value.toLowerCase().replace(/[`*_]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 }
